@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masterpieces & Masters - Interactive Art Gallery</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Lato:wght@300;400;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Lato', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #eaeaea;
+            overflow-x: hidden;
+        }
+        
+        .gallery-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+            position: relative;
+        }
+        
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 4rem;
+            background: linear-gradient(45deg, #f4d03f, #e74c3c, #f39c12);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+            animation: shimmer 3s infinite;
+        }
+        
+        @keyframes shimmer {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.2); }
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: #a0a0a0;
+            font-weight: 300;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+        }
+        
+        .filters {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 50px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-btn {
+            padding: 12px 30px;
+            border: 2px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.05);
+            color: #eaeaea;
+            cursor: pointer;
+            border-radius: 30px;
+            transition: all 0.3s ease;
+            font-family: 'Lato', sans-serif;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .filter-btn:hover, .filter-btn.active {
+            background: linear-gradient(45deg, #e74c3c, #f39c12);
+            border-color: transparent;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(231, 76, 60, 0.3);
+        }
+        
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 40px;
+            perspective: 1000px;
+        }
+        
+        .art-card {
+            background: rgba(255,255,255,0.03);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        .art-card:hover {
+            transform: translateY(-10px) rotateX(5deg);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+        }
+        
+        .art-image {
+            width: 100%;
+            height: 400px;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+        
+        .art-card:hover .art-image {
+            transform: scale(1.05);
+        }
+        
+        .art-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 60%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 30px;
+        }
+        
+        .art-card:hover .art-overlay {
+            opacity: 1;
+        }
+        
+        .art-info h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+            color: #f4d03f;
+            transform: translateY(20px);
+            transition: transform 0.4s ease;
+        }
+        
+        .artist-name {
+            font-size: 1.1rem;
+            color: #fff;
+            margin-bottom: 10px;
+            transform: translateY(20px);
+            transition: transform 0.4s ease 0.1s;
+        }
+        
+        .art-details {
+            font-size: 0.9rem;
+            color: #b0b0b0;
+            line-height: 1.6;
+            transform: translateY(20px);
+            transition: transform 0.4s ease 0.2s;
+        }
+        
+        .art-card:hover .art-info h3,
+        .art-card:hover .artist-name,
+        .art-card:hover .art-details {
+            transform: translateY(0);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 1000;
+            padding: 40px;
+            overflow-y: auto;
+            backdrop-filter: blur(20px);
+        }
+        
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.4s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .modal-content {
+            max-width: 1000px;
+            width: 100%;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            border-radius: 30px;
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            box-shadow: 0 50px 100px rgba(0,0,0,0.5);
+            position: relative;
+            animation: slideUp 0.5s ease;
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .modal-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            min-height: 500px;
+        }
+        
+        .modal-info {
+            padding: 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .modal-info h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #f4d03f;
+        }
+        
+        .modal-artist {
+            font-size: 1.5rem;
+            color: #fff;
+            margin-bottom: 30px;
+            font-weight: 300;
+        }
+        
+        .modal-description {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: #d0d0d0;
+            margin-bottom: 30px;
+        }
+        
+        .art-meta {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .meta-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .meta-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #f39c12;
+            margin-bottom: 5px;
+        }
+        
+        .meta-value {
+            font-size: 1.1rem;
+            color: #fff;
+        }
+        
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            border-radius: 50%;
+            color: #fff;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+        
+        .close-modal:hover {
+            background: #e74c3c;
+            transform: rotate(90deg);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 60px;
+            font-size: 1.2rem;
+            color: #888;
+        }
+        
+        @media (max-width: 768px) {
+            h1 { font-size: 2.5rem; }
+            .gallery-grid { grid-template-columns: 1fr; }
+            .modal-content { grid-template-columns: 1fr; }
+            .modal-image { min-height: 300px; }
+            .modal-info { padding: 30px; }
+        }
+        
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="gallery-container">
+        <header>
+            <h1>Masterpieces & Masters</h1>
+            <p class="subtitle">An Interactive Journey Through Art History</p>
+        </header>
+        
+        <div class="filters">
+            <button class="filter-btn active" data-filter="all">All Works</button>
+            <button class="filter-btn" data-filter="impressionism">Impressionism</button>
+            <button class="filter-btn" data-filter="post-impressionism">Post-Impressionism</button>
+            <button class="filter-btn" data-filter="baroque">Baroque</button>
+            <button class="filter-btn" data-filter="modern">Modern</button>
+        </div>
+        
+        <div class="gallery-grid" id="gallery">
+            <!-- Artworks will be dynamically inserted here -->
+        </div>
+    </div>
+    
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeModal()">×</button>
+            <img class="modal-image" id="modal-img" src="" alt="">
+            <div class="modal-info">
+                <h2 id="modal-title"></h2>
+                <p class="modal-artist" id="modal-artist"></p>
+                <p class="modal-description" id="modal-desc"></p>
+                <div class="art-meta">
+                    <div class="meta-item">
+                        <span class="meta-label">Year</span>
+                        <span class="meta-value" id="modal-year"></span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Movement</span>
+                        <span class="meta-value" id="modal-movement"></span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Medium</span>
+                        <span class="meta-value" id="modal-medium"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const artworks = [
+            {
+                id: 1,
+                title: "Impression, Sunrise",
+                artist: "Claude Monet",
+                year: "1872",
+                movement: "impressionism",
+                medium: "Oil on canvas",
+                image: "https://www.invaluable.com/blog/wp-content/uploads/sites/77/2021/01/Monet-Impression-Sunrise-1.jpg",
+                description: "This painting depicts the port of Le Havre at sunrise, with two small rowboats in the foreground and the red sun being the focal element. The painting gave the name to the Impressionist movement and exemplifies the technique of capturing fleeting moments of light and atmosphere."
+            },
+            {
+                id: 2,
+                title: "The Starry Night",
+                artist: "Vincent van Gogh",
+                year: "1889",
+                movement: "post-impressionism",
+                medium: "Oil on canvas",
+                image: "https://www.invaluable.com/blog/wp-content/uploads/sites/77/2021/01/Vincent-van-Gogh-Starry-Night-e1611695744177.jpg",
+                description: "Painted from memory during his stay at the asylum of Saint-Paul-de-Mausole, this masterpiece features a swirling night sky over a village. The cypress tree in the foreground serves as a bridge between earth and sky, while the village represents the earthly realm."
+            },
+            {
+                id: 3,
+                title: "Girl with a Pearl Earring",
+                artist: "Johannes Vermeer",
+                year: "1665",
+                movement: "baroque",
+                medium: "Oil on canvas",
+                image: "https://www.invaluable.com/blog/wp-content/uploads/sites/77/2021/01/Girl-with-the-Pearl-Earring-by-Johannes-Vermeer-e1611759254868.jpg",
+                description: "Often referred to as the 'Mona Lisa of the North', this tronie (character study) depicts a girl wearing an exotic dress and a very large pearl earring. The dark background and the intimate gaze create a sense of mystery and immediacy."
+            },
+            {
+                id: 4,
+                title: "American Gothic",
+                artist: "Grant Wood",
+                year: "1930",
+                movement: "modern",
+                medium: "Oil on beaverboard",
+                image: "https://www.invaluable.com/blog/wp-content/uploads/sites/77/2021/01/Grant_Wood_-_American_Gothic-1-e1611768598921.jpg",
+                description: "One of the most familiar images in 20th-century American art, this painting portrays a farmer standing beside his daughter. The house in the background features Gothic Revival architecture, hence the title. It has become an iconic representation of rural American values."
+            },
+            {
+                id: 5,
+                title: "The Water Lily Pond",
+                artist: "Claude Monet",
+                year: "1899",
+                movement: "impressionism",
+                medium: "Oil on canvas",
+                image: "https://dropinblog.net/34257095/files/featured/impressionist.png",
+                description: "Part of Monet's famous Water Lilies series, this painting features the Japanese bridge in his garden at Giverny. The artist spent the last 30 years of his life painting these water gardens, capturing the changing light and seasons in these serene compositions."
+            },
+            {
+                id: 6,
+                title: "Path in the Wheat at Pourville",
+                artist: "Claude Monet",
+                year: "1882",
+                movement: "impressionism",
+                medium: "Oil on canvas",
+                image: "https://imagerenderer.com/images/images-profile-flow/400/images/artworkimages/mediumlarge/3/4-path-in-the-wheat-at-pourville-claude-monet.jpg",
+                description: "This landscape captures the Normandy coast with its characteristic cliffs and wheat fields. The winding path draws the viewer's eye toward the sea, demonstrating Monet's mastery of perspective and his ability to capture the essence of the French countryside."
+            }
+        ];
+
+        let currentFilter = 'all';
+        
+        function renderGallery() {
+            const gallery = document.getElementById('gallery');
+            gallery.innerHTML = '';
+            
+            const filtered = currentFilter === 'all' 
+                ? artworks 
+                : artworks.filter(art => art.movement === currentFilter);
+            
+            filtered.forEach((art, index) => {
+                const card = document.createElement('div');
+                card.className = 'art-card';
+                card.style.animationDelay = `${index * 0.1}s`;
+                card.innerHTML = `
+                    <img class="art-image" src="${art.image}" alt="${art.title}" loading="lazy">
+                    <div class="art-overlay">
+                        <div class="art-info">
+                            <h3>${art.title}</h3>
+                            <p class="artist-name">${art.artist}</p>
+                            <p class="art-details">${art.year} • ${art.movement.charAt(0).toUpperCase() + art.movement.slice(1)}</p>
+                        </div>
+                    </div>
+                `;
+                card.onclick = () => openModal(art);
+                gallery.appendChild(card);
+            });
+        }
+        
+        function openModal(art) {
+            document.getElementById('modal-img').src = art.image;
+            document.getElementById('modal-title').textContent = art.title;
+            document.getElementById('modal-artist').textContent = art.artist;
+            document.getElementById('modal-desc').textContent = art.description;
+            document.getElementById('modal-year').textContent = art.year;
+            document.getElementById('modal-movement').textContent = art.movement.charAt(0).toUpperCase() + art.movement.slice(1);
+            document.getElementById('modal-medium').textContent = art.medium;
+            document.getElementById('modal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+        
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+        
+        // Filter buttons
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentFilter = this.dataset.filter;
+                renderGallery();
+            });
+        });
+        
+        // Close modal on outside click
+        document.getElementById('modal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+        
+        // Keyboard navigation
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeModal();
+        });
+        
+        // Initial render
+        renderGallery();
+        
+        // Add parallax effect on scroll
+        window.addEventListener('scroll', () => {
+            const scrolled = window.pageYOffset;
+            const parallax = document.querySelector('header');
+            parallax.style.transform = `translateY(${scrolled * 0.5}px)`;
+        });
+    </script>
+</body>
+</html>
